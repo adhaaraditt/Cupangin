@@ -1,37 +1,32 @@
 import 'package:flutter/material.dart';
-import 'screens/login_screen.dart';
+import 'package:flutter/services.dart';
+import 'screens/splash_screen.dart';
+import 'theme/cupangin_theme.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
+    ),
+  );
   runApp(const CupanginApp());
 }
 
 class CupanginApp extends StatelessWidget {
-  const CupanginApp({super.key});
+  final Widget? home;
+
+  const CupanginApp({super.key, this.home});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Cupangin',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0D1B4C),
-          primary: const Color(0xFF0D1B4C),
-        ),
-        scaffoldBackgroundColor: Colors.white,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          iconTheme: IconThemeData(color: Color(0xFF0D1B4C)),
-          titleTextStyle: TextStyle(
-            color: Color(0xFF0D1B4C),
-            fontWeight: FontWeight.bold,
-            fontSize: 20,
-          ),
-        ),
-        useMaterial3: true,
-      ),
-      home: const LoginScreen(),
+      theme: CupanginTheme.light,
+      home: home ?? const SplashScreen(),
     );
   }
 }

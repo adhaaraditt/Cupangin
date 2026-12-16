@@ -21,36 +21,9 @@ class CartManager extends ChangeNotifier {
 
   void _initDefaults() {
     _items.addAll([
-      CartItem(
-        fish: const Fish(
-          name: 'Royal Sapphire',
-          category: 'HALFMOON',
-          price: 450000,
-          location: 'South Jakarta',
-          imagePath: 'assets/img/dumbo ear halfmoon.jpg',
-        ),
-        quantity: 1,
-      ),
-      CartItem(
-        fish: const Fish(
-          name: 'Crimson King',
-          category: 'CROWNTAIL',
-          price: 380000,
-          location: 'Bandung',
-          imagePath: 'assets/img/halfmoon super red.jpg',
-        ),
-        quantity: 1,
-      ),
-      CartItem(
-        fish: const Fish(
-          name: 'Marble Koi Zen',
-          category: 'PLAKAT',
-          price: 520000,
-          location: 'Sleman, DIY',
-          imagePath: 'assets/img/koi.jpg',
-        ),
-        quantity: 1,
-      ),
+      CartItem(fish: fishList[0], quantity: 1),
+      CartItem(fish: fishList[1], quantity: 1),
+      CartItem(fish: fishList[5], quantity: 1),
     ]);
   }
 
@@ -93,4 +66,3 @@ class CartManager extends ChangeNotifier {
 
   int get total => subtotal + shipping;
 }
-

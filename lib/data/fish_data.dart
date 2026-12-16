@@ -11,7 +11,10 @@ class Fish {
   final String description;
   final String sellerName;
   final double sellerRating;
+  final String sellerReviews;
+  final int reviewCount;
   final String sellerLocation;
+  final String? discountLabel;
   final bool isFavorite;
   final bool isBestSeller;
 
@@ -29,7 +32,10 @@ class Fish {
         'Personal collection Betta fish with perfect and symmetrical fin form. Multi color is very bright and high contrast. Fish in prime condition, active, and ready to ship throughout Indonesia with a live arrival guarantee.',
     this.sellerName = 'Samudra Betta Farm',
     this.sellerRating = 4.9,
+    this.sellerReviews = '2.1K',
+    this.reviewCount = 54,
     this.sellerLocation = 'South Jakarta',
+    this.discountLabel,
     this.isFavorite = false,
     this.isBestSeller = false,
   });
@@ -47,8 +53,10 @@ final List<Fish> fishList = [
     condition: 'Very Fit',
     grade: 'Grade A++',
     isFavorite: true,
-    sellerName: 'Samudra Betta Farm',
+    sellerName: 'Samudra Betta',
     sellerRating: 4.9,
+    sellerReviews: '2.1K',
+    reviewCount: 68,
     sellerLocation: 'East Jakarta',
   ),
   const Fish(
@@ -61,8 +69,12 @@ final List<Fish> fishList = [
     size: 'M+',
     condition: 'Fit',
     grade: 'Grade A+',
-    sellerName: 'Bandung Betta House',
+    discountLabel: 'Save Rp 45rb',
+    isFavorite: true,
+    sellerName: 'Bandung Betta',
     sellerRating: 4.7,
+    sellerReviews: '1.4K',
+    reviewCount: 54,
     sellerLocation: 'Bandung',
   ),
   const Fish(
@@ -76,8 +88,12 @@ final List<Fish> fishList = [
     condition: 'Very Fit',
     grade: 'Grade A',
     isBestSeller: true,
-    sellerName: 'Surabaya Betta Center',
+    discountLabel: 'Save Rp 30rb',
+    isFavorite: true,
+    sellerName: 'Surabaya Betta',
     sellerRating: 4.8,
+    sellerReviews: '980',
+    reviewCount: 112,
     sellerLocation: 'Surabaya',
   ),
   const Fish(
@@ -90,8 +106,10 @@ final List<Fish> fishList = [
     size: 'L',
     condition: 'Very Fit',
     grade: 'Grade A++',
-    sellerName: 'Galaxy Betta Farm',
+    sellerName: 'Galaxy Betta',
     sellerRating: 4.9,
+    sellerReviews: '1.8K',
+    reviewCount: 41,
     sellerLocation: 'Tangerang',
   ),
   const Fish(
@@ -104,8 +122,11 @@ final List<Fish> fishList = [
     size: 'M+',
     condition: 'Fit',
     grade: 'Grade A+',
-    sellerName: 'Medan Betta Shop',
+    isFavorite: true,
+    sellerName: 'Medan Betta',
     sellerRating: 4.6,
+    sellerReviews: '640',
+    reviewCount: 39,
     sellerLocation: 'Medan',
   ),
   const Fish(
@@ -118,16 +139,11 @@ final List<Fish> fishList = [
     size: 'L',
     condition: 'Very Fit',
     grade: 'Grade A++',
+    discountLabel: 'Save Rp 50rb',
     sellerName: 'Jogja Koi Betta',
     sellerRating: 4.8,
+    sellerReviews: '1.2K',
+    reviewCount: 77,
     sellerLocation: 'Sleman, DIY',
   ),
-];
-
-final List<String> categories = [
-  'Halfmoon',
-  'Plakat',
-  'Crowntail',
-  'Giant',
-  'Others',
 ];

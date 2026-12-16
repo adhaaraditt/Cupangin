@@ -1,11 +1,11 @@
 {
-    "name": "flutter_application_1",
-    "short_name": "flutter_application_1",
+    "name": "Cupangin",
+    "short_name": "Cupangin",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#155EEF",
+    "theme_color": "#155EEF",
+    "description": "Cupangin - Curated Indonesian Betta Marketplace.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
