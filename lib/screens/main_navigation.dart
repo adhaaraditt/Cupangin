@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/cart_manager.dart';
 import '../theme/cupangin_theme.dart';
-import '../widgets/cupangin_headers.dart';
+import '../widgets/cupangin_motion.dart';
 import '../widgets/cupangin_popups.dart';
 import '../widgets/cupangin_widgets.dart';
 import 'cart_screen.dart';
@@ -26,7 +26,6 @@ class MainNavigation extends StatefulWidget {
 
 class _MainNavigationState extends State<MainNavigation> {
   late int _currentIndex;
-  String _selectedCatalogFilter = 'All';
 
   @override
   void initState() {
@@ -42,48 +41,24 @@ class _MainNavigationState extends State<MainNavigation> {
   }
 
   void _handleCartChange() {
-    if (mounted) {
-      setState(() {});
-    }
+    if (mounted) setState(() {});
   }
 
   void _switchTab(int index) {
     if (_currentIndex == index) return;
-    setState(() {
-      _currentIndex = index;
-    });
+    setState(() => _currentIndex = index);
   }
 
-  void _openCatalogWithFilter(String category) {
-    setState(() {
-      _selectedCatalogFilter = category;
-      _currentIndex = 1;
-    });
-  }
-
-  void _openProfile() {
+  void _openCatalog({String initialCategory = 'All', String initialQuery = ''}) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => ProfileScreen(
-          onNavigateTab: (tabIndex) {
+      cupanginPageRoute<void>(
+        CatalogScreen(
+          initialCategory: initialCategory,
+          initialQuery: initialQuery,
+          onOpenCart: () {
             Navigator.pop(context);
-            _switchTab(tabIndex);
-          },
-        ),
-      ),
-    );
-  }
-
-  void _openSavedPushed() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => FavoritesScreen(
-          showBackButton: true,
-          onNavigateTab: (tabIndex) {
-            Navigator.pop(context);
-            _switchTab(tabIndex);
+            _switchTab(1);
           },
         ),
       ),
@@ -92,49 +67,194 @@ class _MainNavigationState extends State<MainNavigation> {
 
   @override
   Widget build(BuildContext context) {
+    final cartCount = CartManager().items.length;
+
     final screens = [
       HomeScreen(
-        showInitialSkeleton: widget.showInitialSkeleton,
-        onCategorySelected: _openCatalogWithFilter,
-        onOpenSaved: _openSavedPushed,
-        onOpenOrders: () => _switchTab(3),
-        onOpenProfile: _openProfile,
-      ),
-      CatalogScreen(
-        initialFilter: _selectedCatalogFilter,
-        onFilterChanged: (filter) {
-          _selectedCatalogFilter = filter;
-        },
-        onOpenProfile: _openProfile,
-      ),
-      FavoritesScreen(
-        showBackButton: false,
-        onNavigateTab: _switchTab,
+        onOpenCatalog: (category, {String query = ''}) => _openCatalog(
+          initialCategory: category,
+          initialQuery: query,
+        ),
+        onOpenOrders: () => _switchTab(1),
+        onOpenProfile: () => _switchTab(3),
       ),
       CartScreen(
-        onExploreTap: () => _switchTab(1),
+        onExploreTap: () => _openCatalog(initialCategory: 'All'),
+      ),
+      FavoritesScreen(
+        onExploreTap: () => _openCatalog(initialCategory: 'All'),
+        onOpenOrders: () => _switchTab(1),
+      ),
+      ProfileScreen(
+        onNavigateTab: _switchTab,
+        onOpenCatalog: () => _openCatalog(initialCategory: 'All'),
       ),
     ];
 
     return Scaffold(
-      backgroundColor: CupanginColors.background,
-      body: Stack(
-        children: [
-          IndexedStack(
-            index: _currentIndex,
-            children: screens,
+      backgroundColor: CupanginColors.pageBg,
+      body: IndexedStack(
+        index: _currentIndex,
+        children: screens,
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: const Border(
+            top: BorderSide(color: CupanginColors.borderSubtle, width: 1),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: CupanginFloatingNavBar(
-              currentIndex: _currentIndex,
-              cartCount: CartManager().items.length,
-              onTap: _switchTab,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 16,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  _BottomNavItem(
+                    label: 'Home',
+                    icon: Icons.home_outlined,
+                    activeIcon: Icons.home_rounded,
+                    isSelected: _currentIndex == 0,
+                    onTap: () => _switchTab(0),
+                  ),
+                  _BottomNavItem(
+                    label: 'Orders',
+                    icon: Icons.inventory_2_outlined,
+                    activeIcon: Icons.inventory_2_rounded,
+                    isSelected: _currentIndex == 1,
+                    badgeCount: cartCount,
+                    onTap: () => _switchTab(1),
+                  ),
+                  _BottomNavItem(
+                    label: 'Favorites',
+                    icon: Icons.favorite_border_rounded,
+                    activeIcon: Icons.favorite_rounded,
+                    isSelected: _currentIndex == 2,
+                    onTap: () => _switchTab(2),
+                  ),
+                  _BottomNavItem(
+                    label: 'Profile',
+                    icon: Icons.person_outline_rounded,
+                    activeIcon: Icons.person_rounded,
+                    isSelected: _currentIndex == 3,
+                    onTap: () => _switchTab(3),
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomNavItem extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final IconData activeIcon;
+  final bool isSelected;
+  final int badgeCount;
+  final VoidCallback onTap;
+
+  const _BottomNavItem({
+    required this.label,
+    required this.icon,
+    required this.activeIcon,
+    required this.isSelected,
+    required this.onTap,
+    this.badgeCount = 0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isSelected
+        ? CupanginColors.brandBlue
+        : CupanginColors.textMuted;
+
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        label: badgeCount > 0 ? '$label, $badgeCount items' : label,
+        child: CupanginPressable(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AnimatedScale(
+                    scale: isSelected ? 1.06 : 1.0,
+                    duration: CupanginMotion.fast,
+                    curve: CupanginMotion.easeOut,
+                    child: Icon(
+                      isSelected ? activeIcon : icon,
+                      size: 24,
+                      color: color,
+                    ),
+                  ),
+                  if (badgeCount > 0)
+                    Positioned(
+                      top: -4,
+                      right: -8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1.5,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 16,
+                          minHeight: 16,
+                        ),
+                        decoration: BoxDecoration(
+                          color: CupanginColors.brandBlue,
+                          borderRadius: BorderRadius.circular(
+                            CupanginRadius.pill,
+                          ),
+                          border: Border.all(color: Colors.white, width: 1.4),
+                        ),
+                        child: Center(
+                          child: Text(
+                            '$badgeCount',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              height: 1.0,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -146,20 +266,22 @@ class ChatsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: CupanginColors.background,
+      backgroundColor: CupanginColors.pageBg,
       body: SafeArea(
         child: Column(
           children: [
-            CupanginDetailHeader(
+            CupanginLightTopBar(
               title: 'Messages',
               onBack: () => Navigator.pop(context),
+              trailingIcon: Icons.more_vert_rounded,
+              trailingLabel: 'Chat help',
               onTrailingTap: () {
                 showCupanginPopup<void>(
                   context: context,
                   icon: Icons.chat_bubble_outline_rounded,
                   title: 'Breeder Chat',
                   message:
-                      'Start a chat from any Betta Details page to request live health videos or custom shipping.',
+                      'Chat with verified Cupangin breeders directly from any Betta Details page to request live health videos or oxygen shipping.',
                   primaryLabel: 'Got it',
                 );
               },
@@ -172,22 +294,23 @@ class ChatsScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Container(
-                        width: 76,
-                        height: 76,
+                        width: 72,
+                        height: 72,
                         decoration: const BoxDecoration(
-                          color: CupanginColors.surfaceSubtle,
+                          color: Colors.white,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
                           Icons.chat_bubble_outline_rounded,
-                          size: 34,
-                          color: CupanginColors.textMuted,
+                          size: 32,
+                          color: CupanginColors.brandBlue,
                         ),
                       ),
                       const SizedBox(height: 16),
                       const Text(
                         'No messages yet',
                         style: TextStyle(
+                          fontFamily: CupanginTheme.displayFontFamily,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                           color: CupanginColors.textPrimary,
@@ -195,7 +318,7 @@ class ChatsScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        'Chat directly with verified Cupangin breeders about health videos, shipping, and contest grades.',
+                        'Tap Chat Seller on any betta fish to ask about fins, age, or live arrival packaging.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 14,

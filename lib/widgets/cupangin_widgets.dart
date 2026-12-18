@@ -1,8 +1,7 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../data/fish_data.dart';
 import '../theme/cupangin_theme.dart';
-
+import 'cupangin_motion.dart';
 
 class CupanginWordmark extends StatelessWidget {
   final double fontSize;
@@ -99,13 +98,12 @@ class CupanginCircleIconButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: semanticLabel,
-      child: Material(
-        color: backgroundColor ?? Colors.white,
-        shape: const CircleBorder(),
-        elevation: 0,
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
+      child: CupanginPressable(
+        onTap: onTap,
+        child: Material(
+          color: backgroundColor ?? Colors.white,
+          shape: const CircleBorder(),
+          elevation: 0,
           child: Container(
             width: size,
             height: size,
@@ -114,14 +112,14 @@ class CupanginCircleIconButton extends StatelessWidget {
               border: Border.all(
                 color: backgroundColor != null
                     ? Colors.transparent
-                    : CupanginColors.border,
-                width: 1,
+                    : CupanginColors.controlBorder,
+                width: 1.1,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 12,
-                  offset: const Offset(0, 3),
+                  color: Colors.black.withValues(alpha: 0.045),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
@@ -135,13 +133,13 @@ class CupanginCircleIconButton extends StatelessWidget {
                 ),
                 if (showBadgeDot)
                   Positioned(
-                    top: 10,
-                    right: 11,
+                    top: 9,
+                    right: 9,
                     child: Container(
                       width: 8,
                       height: 8,
                       decoration: BoxDecoration(
-                        color: CupanginColors.badgeRed,
+                        color: CupanginColors.heartRed,
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 1.4),
                       ),
@@ -156,286 +154,13 @@ class CupanginCircleIconButton extends StatelessWidget {
   }
 }
 
-class CupanginPillChip extends StatelessWidget {
-  final String label;
-  final IconData? icon;
-  final bool isSelected;
-  final bool showRedDot;
-  final VoidCallback onTap;
-
-  const CupanginPillChip({
-    super.key,
-    required this.label,
-    required this.onTap,
-    this.icon,
-    this.isSelected = false,
-    this.showRedDot = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final bgColor = isSelected ? CupanginColors.obsidian : Colors.white;
-    final fgColor = isSelected ? Colors.white : CupanginColors.textPrimary;
-
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      label: label,
-      child: Material(
-        color: bgColor,
-        shape: const StadiumBorder(),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const StadiumBorder(),
-          child: Container(
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(CupanginRadius.pill),
-              border: Border.all(
-                color: isSelected
-                    ? CupanginColors.obsidian
-                    : CupanginColors.border,
-                width: 1,
-              ),
-              boxShadow: isSelected
-                  ? null
-                  : [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 10,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) ...[
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Icon(icon, size: 17, color: fgColor),
-                      if (showRedDot)
-                        Positioned(
-                          top: -2,
-                          right: -3,
-                          child: Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: CupanginColors.badgeRed,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 1),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(width: 7),
-                ],
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: fgColor,
-                    letterSpacing: -0.1,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class CupanginFloatingNavBar extends StatelessWidget {
-  final int currentIndex;
-  final ValueChanged<int> onTap;
-  final int cartCount;
-
-  const CupanginFloatingNavBar({
-    super.key,
-    required this.currentIndex,
-    required this.onTap,
-    this.cartCount = 0,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-        child: Center(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(CupanginRadius.pill),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: Container(
-                height: 60,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.92),
-                  borderRadius: BorderRadius.circular(CupanginRadius.pill),
-                  border: Border.all(
-                    color: CupanginColors.border.withValues(alpha: 0.85),
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.10),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _NavIconButton(
-                      icon: Icons.home_rounded,
-                      inactiveIcon: Icons.home_outlined,
-                      isSelected: currentIndex == 0,
-                      label: 'Home',
-                      onTap: () => onTap(0),
-                    ),
-                    const SizedBox(width: 6),
-                    _NavIconButton(
-                      icon: Icons.search_rounded,
-                      inactiveIcon: Icons.search_rounded,
-                      isSelected: currentIndex == 1,
-                      label: 'Search',
-                      onTap: () => onTap(1),
-                    ),
-                    const SizedBox(width: 6),
-                    _NavIconButton(
-                      icon: Icons.grid_view_rounded,
-                      inactiveIcon: Icons.grid_view_outlined,
-                      isSelected: currentIndex == 2,
-                      label: 'Saved',
-                      onTap: () => onTap(2),
-                    ),
-                    const SizedBox(width: 6),
-                    _NavIconButton(
-                      icon: Icons.inventory_2_rounded,
-                      inactiveIcon: Icons.inventory_2_outlined,
-                      isSelected: currentIndex == 3,
-                      label: 'Orders',
-                      badgeCount: cartCount,
-                      onTap: () => onTap(3),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavIconButton extends StatelessWidget {
-  final IconData icon;
-  final IconData inactiveIcon;
-  final bool isSelected;
-  final String label;
-  final int badgeCount;
-  final VoidCallback onTap;
-
-  const _NavIconButton({
-    required this.icon,
-    required this.inactiveIcon,
-    required this.isSelected,
-    required this.label,
-    required this.onTap,
-    this.badgeCount = 0,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      label: badgeCount > 0 ? '$label, $badgeCount items' : label,
-      child: Material(
-        color: Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: SizedBox(
-            width: 52,
-            height: 48,
-            child: Center(
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  AnimatedScale(
-                    scale: isSelected ? 1.08 : 1.0,
-                    duration: const Duration(milliseconds: 160),
-                    child: Icon(
-                      isSelected ? icon : inactiveIcon,
-                      size: 25,
-                      color: isSelected
-                          ? CupanginColors.textPrimary
-                          : CupanginColors.textMuted,
-                    ),
-                  ),
-                  if (badgeCount > 0)
-                    Positioned(
-                      top: -5,
-                      right: -7,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1.5,
-                        ),
-                        constraints: const BoxConstraints(
-                          minWidth: 17,
-                          minHeight: 17,
-                        ),
-                        decoration: BoxDecoration(
-                          color: CupanginColors.brandBlue,
-                          borderRadius: BorderRadius.circular(
-                            CupanginRadius.pill,
-                          ),
-                          border: Border.all(color: Colors.white, width: 1.5),
-                        ),
-                        child: Center(
-                          child: Text(
-                            '$badgeCount',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                              height: 1.0,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class CupanginProductCard extends StatelessWidget {
+class CupanginEcomProductCard extends StatelessWidget {
   final Fish fish;
   final bool isFavorite;
   final VoidCallback onTap;
   final VoidCallback onToggleFavorite;
 
-  const CupanginProductCard({
+  const CupanginEcomProductCard({
     super.key,
     required this.fish,
     required this.isFavorite,
@@ -445,217 +170,346 @@ class CupanginProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return CupanginPressable(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AspectRatio(
-            aspectRatio: 0.96,
-            child: Container(
-              decoration: BoxDecoration(
-                color: CupanginColors.surfaceSubtle,
-                borderRadius: BorderRadius.circular(CupanginRadius.lg),
-                border: Border.all(color: CupanginColors.border, width: 1),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: CupanginColors.borderSubtle, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.035),
+                blurRadius: 12,
+                offset: const Offset(0, 3),
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(CupanginRadius.lg - 1),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Image.asset(
-                      fish.imagePath,
-                      fit: BoxFit.cover,
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      height: 64,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.transparent,
-                              Colors.black.withValues(alpha: 0.22),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (fish.discountLabel != null || fish.isBestSeller)
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                aspectRatio: 1.12,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.asset(fish.imagePath, fit: BoxFit.cover),
                       Positioned(
-                        top: 10,
-                        left: 10,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: CupanginColors.brandBlue,
-                            borderRadius: BorderRadius.circular(
-                              CupanginRadius.pill,
-                            ),
-                          ),
-                          child: Text(
-                            fish.discountLabel ?? 'Best Seller',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.1,
-                            ),
-                          ),
-                        ),
-                      ),
-                    Positioned(
-                      bottom: 6,
-                      right: 6,
-                      child: Semantics(
-                        button: true,
-                        label: isFavorite
-                            ? 'Remove ${fish.name} from saved'
-                            : 'Save ${fish.name}',
-                        child: GestureDetector(
-                          onTap: onToggleFavorite,
-                          behavior: HitTestBehavior.opaque,
-                          child: SizedBox(
-                            width: 44,
-                            height: 44,
-                            child: Center(
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 180),
-                                width: 34,
-                                height: 34,
-                                decoration: BoxDecoration(
-                                  color: isFavorite
-                                      ? CupanginColors.brandBlue
-                                      : Colors.black.withValues(alpha: 0.42),
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.14,
+                        top: 2,
+                        right: 2,
+                        child: Semantics(
+                          button: true,
+                          label: isFavorite
+                              ? 'Remove ${fish.name} from favorites'
+                              : 'Add ${fish.name} to favorites',
+                          child: CupanginPressable(
+                            onTap: onToggleFavorite,
+                            behavior: HitTestBehavior.opaque,
+                            child: SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Center(
+                                child: AnimatedContainer(
+                                  duration: CupanginMotion.fast,
+                                  curve: CupanginMotion.easeOut,
+                                  width: 30,
+                                  height: 30,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.94),
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black
+                                            .withValues(alpha: 0.10),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
                                       ),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Icon(
-                                  isFavorite
-                                      ? Icons.favorite_rounded
-                                      : Icons.favorite_border_rounded,
-                                  color: Colors.white,
-                                  size: 17,
+                                    ],
+                                  ),
+                                  child: Icon(
+                                    isFavorite
+                                        ? Icons.favorite_rounded
+                                        : Icons.favorite_border_rounded,
+                                    size: 16,
+                                    color: isFavorite
+                                        ? CupanginColors.heartRed
+                                        : CupanginColors.textMuted,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
+                      Positioned(
+                        left: 8,
+                        bottom: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [
+                                CupanginColors.promoBlueStart,
+                                CupanginColors.promoBlueEnd,
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(
+                              CupanginRadius.pill,
+                            ),
+                          ),
+                          child: Text(
+                            formatCompactRupiah(fish.price),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${fish.stockCount} Bettas Left',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: CupanginColors.stockOrange,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.star_rounded,
+                          size: 14,
+                          color: CupanginColors.starGold,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          '${fish.sellerRating}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: CupanginColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(
+                            '(${fish.reviewCount})',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: CupanginColors.textMuted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      fish.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: CupanginColors.textPrimary,
+                        letterSpacing: -0.2,
+                        height: 1.25,
+                      ),
                     ),
                   ],
                 ),
               ),
-            ),
+            ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            fish.sellerName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: CupanginColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            fish.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: CupanginColors.textPrimary,
-              letterSpacing: -0.2,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            formatRupiah(fish.price),
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: CupanginColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            '${fish.grade} • Size ${fish.size}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: CupanginColors.textMuted,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class BreederMonogramBadge extends StatelessWidget {
-  final String name;
-  final bool dark;
-  final double size;
+class CupanginFloatingCartBar extends StatelessWidget {
+  final int itemCount;
+  final int totalAmount;
+  final VoidCallback onTap;
 
-  const BreederMonogramBadge({
+  const CupanginFloatingCartBar({
     super.key,
-    required this.name,
-    this.dark = false,
-    this.size = 42,
+    required this.itemCount,
+    required this.totalAmount,
+    required this.onTap,
   });
 
-  String get _initials {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return name.substring(0, name.length >= 2 ? 2 : 1).toUpperCase();
+  @override
+  Widget build(BuildContext context) {
+    if (itemCount <= 0) return const SizedBox.shrink();
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: CupanginPressable(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 54),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [
+                  CupanginColors.promoBlueStart,
+                  CupanginColors.promoBlueEnd,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(CupanginRadius.pill),
+              boxShadow: [
+                BoxShadow(
+                  color: CupanginColors.brandBlue.withValues(alpha: 0.32),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                const Flexible(
+                  child: Text(
+                    'View your cart',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(CupanginRadius.pill),
+                  ),
+                  child: Text(
+                    '${itemCount}x',
+                    style: const TextStyle(
+                      color: CupanginColors.brandBlue,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    formatRupiah(totalAmount),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          ),
+        ),
+      );
   }
+}
+
+class CupanginLightTopBar extends StatelessWidget {
+  final String title;
+  final VoidCallback onBack;
+  final IconData? trailingIcon;
+  final String? trailingLabel;
+  final VoidCallback? onTrailingTap;
+  final ValueChanged<BuildContext>? onTrailingTapWithContext;
+
+  const CupanginLightTopBar({
+    super.key,
+    required this.title,
+    required this.onBack,
+    this.trailingIcon,
+    this.trailingLabel,
+    this.onTrailingTap,
+    this.onTrailingTapWithContext,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: dark ? CupanginColors.obsidian : CupanginColors.surfaceSubtle,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: dark ? CupanginColors.obsidian : CupanginColors.border,
-          width: 1,
-        ),
-      ),
-      child: Center(
-        child: Text(
-          _initials,
-          style: TextStyle(
-            color: dark ? Colors.white : CupanginColors.textPrimary,
-            fontSize: size * 0.30,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.4,
+      color: CupanginColors.pageBg,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: Row(
+        children: [
+          CupanginCircleIconButton(
+            icon: Icons.arrow_back_rounded,
+            semanticLabel: 'Go back',
+            onTap: onBack,
           ),
-        ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: CupanginTheme.displayFontFamily,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: CupanginColors.textPrimary,
+                letterSpacing: -0.3,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          if (trailingIcon != null && onTrailingTap != null)
+            Builder(
+              builder: (trailingCtx) => CupanginCircleIconButton(
+                icon: trailingIcon!,
+                semanticLabel: trailingLabel ?? 'More options',
+                onTap: () => onTrailingTapWithContext != null
+                    ? onTrailingTapWithContext!(trailingCtx)
+                    : onTrailingTap!(),
+              ),
+            )
+          else
+            const SizedBox(width: 44, height: 44),
+        ],
       ),
     );
   }

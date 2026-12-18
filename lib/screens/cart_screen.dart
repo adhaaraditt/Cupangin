@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/cart_manager.dart';
 import '../data/user_session.dart';
 import '../theme/cupangin_theme.dart';
-import '../widgets/cupangin_headers.dart';
+import '../widgets/cupangin_motion.dart';
 import '../widgets/cupangin_popups.dart';
 import '../widgets/cupangin_widgets.dart';
 
@@ -17,25 +17,21 @@ class CartScreen extends StatefulWidget {
 
 class _CartScreenState extends State<CartScreen> {
   final CartManager _cartManager = CartManager();
-  String _selectedTab = 'All';
-  static const List<String> _orderTabs = ['All', 'In Bag', 'Shipment'];
 
   @override
   void initState() {
     super.initState();
-    _cartManager.addListener(_onCartChanged);
+    _cartManager.addListener(_refresh);
   }
 
   @override
   void dispose() {
-    _cartManager.removeListener(_onCartChanged);
+    _cartManager.removeListener(_refresh);
     super.dispose();
   }
 
-  void _onCartChanged() {
-    if (mounted) {
-      setState(() {});
-    }
+  void _refresh() {
+    if (mounted) setState(() {});
   }
 
   void _openShipmentTrackerPopup() {
@@ -126,9 +122,10 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  void _openCheckoutPopup() {
+  void _openCheckoutPopup([BuildContext? anchorContext]) {
     showCupanginPopup<void>(
       context: context,
+      anchorContext: anchorContext,
       icon: Icons.lock_rounded,
       title: 'Confirm Checkout',
       message:
@@ -136,7 +133,7 @@ class _CartScreenState extends State<CartScreen> {
       content: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: CupanginColors.surfaceSubtle,
+          color: CupanginColors.pageBg,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: CupanginColors.border),
         ),
@@ -184,62 +181,71 @@ class _CartScreenState extends State<CartScreen> {
     final items = _cartManager.items;
 
     return Scaffold(
-      backgroundColor: CupanginColors.background,
-      body: CustomScrollView(
-        physics: const BouncingScrollPhysics(
-          parent: AlwaysScrollableScrollPhysics(),
-        ),
-        slivers: [
-          SliverToBoxAdapter(
-            child: CupanginSectionHeader(
-              title: 'Orders',
-              subtitle:
-                  '${items.length} ${items.length == 1 ? 'betta' : 'bettas'} in bag • Live Express',
-              secondaryActionIcon: Icons.local_shipping_outlined,
-              secondaryActionLabel: 'Track live shipment',
-              onSecondaryAction: _openShipmentTrackerPopup,
-              primaryActionIcon: Icons.verified_user_outlined,
-              primaryActionLabel: 'Live arrival protection',
-              onPrimaryAction: () {
-                showCupanginPopup<void>(
-                  context: context,
-                  icon: Icons.verified_user_rounded,
-                  title: 'Order Protection',
-                  message:
-                      'You have ${items.length} ${items.length == 1 ? 'betta' : 'bettas'} in your bag. Every checkout includes oxygen thermal packing and 100% Live Arrival Guarantee.',
-                  primaryLabel: 'Got it',
-                );
-              },
-              bottomChild: CupanginFilterPillTray(
-                items: _orderTabs,
-                selectedItem: _selectedTab,
-                dark: true,
-                onSelected: (tab) => setState(() => _selectedTab = tab),
-              ),
-            ),
+      backgroundColor: CupanginColors.pageBg,
+      body: SafeArea(
+        bottom: false,
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
           ),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 18)),
-
-          if (_selectedTab != 'In Bag')
+          slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-                child: Material(
-                  color: CupanginColors.obsidian,
-                  borderRadius: BorderRadius.circular(CupanginRadius.lg),
-                  child: InkWell(
-                    onTap: _openShipmentTrackerPopup,
-                    borderRadius: BorderRadius.circular(CupanginRadius.lg),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Orders',
+                            style: Theme.of(context).textTheme.displaySmall,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${items.length} ${items.length == 1 ? 'betta' : 'bettas'} in your cart',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: CupanginColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    CupanginCircleIconButton(
+                      icon: Icons.local_shipping_outlined,
+                      semanticLabel: 'Track live shipment',
+                      onTap: _openShipmentTrackerPopup,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: CupanginPressable(
+                  onTap: _openShipmentTrackerPopup,
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [
+                          CupanginColors.promoBlueStart,
+                          CupanginColors.promoBlueEnd,
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
                         children: [
                           Container(
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
-                              color: CupanginColors.brandBlue,
+                              color: Colors.white.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: const Icon(
@@ -248,7 +254,7 @@ class _CartScreenState extends State<CartScreen> {
                               size: 22,
                             ),
                           ),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: 12),
                           const Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -258,17 +264,17 @@ class _CartScreenState extends State<CartScreen> {
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
-                                    color: CupanginColors.textOnDarkMuted,
-                                    letterSpacing: 0.7,
+                                    color: CupanginColors.promoOnBlueMuted,
+                                    letterSpacing: 0.6,
                                   ),
                                 ),
-                                SizedBox(height: 3),
+                                SizedBox(height: 2),
                                 Text(
                                   'Samudra Betta • Arriving Tomorrow',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 14.5,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w700,
                                     color: Colors.white,
                                   ),
@@ -279,7 +285,6 @@ class _CartScreenState extends State<CartScreen> {
                           const Icon(
                             Icons.chevron_right_rounded,
                             color: Colors.white,
-                            size: 22,
                           ),
                         ],
                       ),
@@ -287,102 +292,53 @@ class _CartScreenState extends State<CartScreen> {
                   ),
                 ),
               ),
-            ),
 
-          if (_selectedTab == 'Shipment')
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  16,
-                  0,
-                  16,
-                  CupanginSpacing.bottomNavClearance,
-                ),
-                child: Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: CupanginColors.surfaceSubtle,
-                    borderRadius: BorderRadius.circular(CupanginRadius.lg),
-                    border: Border.all(color: CupanginColors.border),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Live Tracking Timeline',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: CupanginColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      _buildTimelineStep(
-                        'Oxygenated & Sealed',
-                        'Packed in double-layer thermal bag',
-                        done: true,
-                      ),
-                      _buildTimelineStep(
-                        'In Transit to Hub',
-                        'Arrived at South Jakarta sorting hub',
-                        done: true,
-                      ),
-                      _buildTimelineStep(
-                        'Arriving Tomorrow',
-                        'Estimated delivery to ${UserSession().shippingAddress}',
-                        done: false,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            )
-          else if (items.isEmpty)
+            if (items.isEmpty)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
                   child: Container(
                     padding: const EdgeInsets.all(28),
                     decoration: BoxDecoration(
-                      color: CupanginColors.surfaceSubtle,
-                      borderRadius: BorderRadius.circular(CupanginRadius.xl),
-                      border: Border.all(color: CupanginColors.border),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: CupanginColors.borderSubtle),
                     ),
                     child: Column(
                       children: [
                         Container(
-                          width: 68,
-                          height: 68,
+                          width: 64,
+                          height: 64,
                           decoration: const BoxDecoration(
                             color: CupanginColors.brandBlueTint,
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
-                            Icons.inventory_2_outlined,
-                            size: 32,
+                            Icons.shopping_bag_outlined,
+                            size: 30,
                             color: CupanginColors.brandBlue,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                         const Text(
-                          'Your Cupangin bag is empty',
+                          'Your cart is empty',
                           style: TextStyle(
+                            fontFamily: CupanginTheme.displayFontFamily,
                             fontSize: 18,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: CupanginColors.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 6),
                         const Text(
-                          'Explore verified breeders and add your dream betta to checkout with live arrival protection.',
+                          'Explore verified betta breeders and add your next show fish to checkout.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 13.5,
                             color: CupanginColors.textSecondary,
-                            height: 1.45,
                           ),
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 18),
                         ElevatedButton(
                           onPressed: widget.onExploreTap,
                           child: const Text('Browse Bettas'),
@@ -393,55 +349,46 @@ class _CartScreenState extends State<CartScreen> {
                 ),
               )
             else ...[
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: Text(
-                    'Ready to checkout',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: CupanginColors.textPrimary,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                ),
-              ),
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate(
-                    (context, index) => _buildCartItemCard(items[index]),
+                    (context, index) => CupanginStaggeredItem(
+                      index: index,
+                      child: _buildCartItemCard(items[index]),
+                    ),
                     childCount: items.length,
                   ),
                 ),
               ),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    16,
-                    6,
-                    16,
-                    CupanginSpacing.bottomNavClearance,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _buildOrderSummaryCard(),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: _openCheckoutPopup,
-                        child: const FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text('Checkout with '),
-                              CupanginWordmark(
-                                fontSize: 16,
-                                color: Colors.white,
+                      const SizedBox(height: 14),
+                      Builder(
+                        builder: (btnCtx) => CupanginPressable(
+                          onTap: () => _openCheckoutPopup(btnCtx),
+                          child: Container(
+                            height: 54,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: CupanginColors.brandBlue,
+                              borderRadius: BorderRadius.circular(
+                                CupanginRadius.pill,
                               ),
-                            ],
+                            ),
+                            child: Text(
+                              'Checkout • ${formatRupiah(_cartManager.total)}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -451,6 +398,7 @@ class _CartScreenState extends State<CartScreen> {
               ),
             ],
           ],
+        ),
       ),
     );
   }
@@ -461,13 +409,13 @@ class _CartScreenState extends State<CartScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(CupanginRadius.lg),
-        border: Border.all(color: CupanginColors.border, width: 1),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: CupanginColors.borderSubtle),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -475,14 +423,11 @@ class _CartScreenState extends State<CartScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
             child: SizedBox(
-              width: 84,
-              height: 84,
-              child: Image.asset(
-                item.fish.imagePath,
-                fit: BoxFit.cover,
-              ),
+              width: 82,
+              height: 82,
+              child: Image.asset(item.fish.imagePath, fit: BoxFit.cover),
             ),
           ),
           const SizedBox(width: 12),
@@ -503,7 +448,6 @@ class _CartScreenState extends State<CartScreen> {
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: CupanginColors.brandBlue,
-                              letterSpacing: 0.4,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -512,7 +456,7 @@ class _CartScreenState extends State<CartScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 15,
+                              fontSize: 14.5,
                               fontWeight: FontWeight.w700,
                               color: CupanginColors.textPrimary,
                             ),
@@ -532,7 +476,7 @@ class _CartScreenState extends State<CartScreen> {
                             iconBackground: CupanginColors.destructiveTint,
                             title: 'Remove item?',
                             message:
-                                'Remove ${item.fish.name} from your Cupangin bag?',
+                                'Remove ${item.fish.name} from your Cupangin cart?',
                             primaryLabel: 'Remove',
                             secondaryLabel: 'Keep',
                             isPrimaryDestructive: true,
@@ -552,8 +496,8 @@ class _CartScreenState extends State<CartScreen> {
                           padding: EdgeInsets.all(6),
                           child: Icon(
                             Icons.close_rounded,
+                            size: 18,
                             color: CupanginColors.textMuted,
-                            size: 19,
                           ),
                         ),
                       ),
@@ -562,21 +506,20 @@ class _CartScreenState extends State<CartScreen> {
                 ),
                 const SizedBox(height: 12),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Container(
-                      height: 36,
+                      constraints: const BoxConstraints(minHeight: 36),
                       decoration: BoxDecoration(
-                        color: CupanginColors.surfaceSubtle,
+                        color: CupanginColors.pageBg,
                         borderRadius: BorderRadius.circular(
                           CupanginRadius.pill,
                         ),
-                        border: Border.all(color: CupanginColors.border),
+                        border: Border.all(color: CupanginColors.controlBorder),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _StepperBtn(
+                          _StepperButton(
                             icon: Icons.remove_rounded,
                             label: 'Decrease quantity',
                             onTap: () => _cartManager.decrementQuantity(item),
@@ -587,12 +530,12 @@ class _CartScreenState extends State<CartScreen> {
                               '${item.quantity}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
-                                fontSize: 13.5,
+                                fontSize: 13,
                                 color: CupanginColors.textPrimary,
                               ),
                             ),
                           ),
-                          _StepperBtn(
+                          _StepperButton(
                             icon: Icons.add_rounded,
                             label: 'Increase quantity',
                             onTap: () => _cartManager.incrementQuantity(item),
@@ -608,9 +551,9 @@ class _CartScreenState extends State<CartScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: 14.5,
                           fontWeight: FontWeight.w800,
-                          color: CupanginColors.textPrimary,
+                          color: CupanginColors.brandBlue,
                         ),
                       ),
                     ),
@@ -628,9 +571,9 @@ class _CartScreenState extends State<CartScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: CupanginColors.surfaceSubtle,
-        borderRadius: BorderRadius.circular(CupanginRadius.lg),
-        border: Border.all(color: CupanginColors.border, width: 1),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: CupanginColors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -638,32 +581,32 @@ class _CartScreenState extends State<CartScreen> {
           const Text(
             'Order Summary',
             style: TextStyle(
+              fontFamily: CupanginTheme.displayFontFamily,
               fontSize: 16,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: CupanginColors.textPrimary,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           _SummaryRow(
             label: 'Subtotal',
             value: formatRupiah(_cartManager.subtotal),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           _SummaryRow(
             label: 'Live Express Shipping',
             value: formatRupiah(_cartManager.shipping),
           ),
           const Padding(
-            padding: EdgeInsets.symmetric(vertical: 14),
-            child: Divider(color: CupanginColors.border, height: 1),
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Divider(color: CupanginColors.borderSubtle, height: 1),
           ),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
                 'Total',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 15.5,
                   fontWeight: FontWeight.w800,
                   color: CupanginColors.textPrimary,
                 ),
@@ -676,10 +619,9 @@ class _CartScreenState extends State<CartScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontSize: 19,
                     fontWeight: FontWeight.w800,
                     color: CupanginColors.brandBlue,
-                    letterSpacing: -0.4,
                   ),
                 ),
               ),
@@ -691,12 +633,12 @@ class _CartScreenState extends State<CartScreen> {
   }
 }
 
-class _StepperBtn extends StatelessWidget {
+class _StepperButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
 
-  const _StepperBtn({
+  const _StepperButton({
     required this.icon,
     required this.label,
     required this.onTap,
@@ -711,13 +653,9 @@ class _StepperBtn extends StatelessWidget {
         onTap: onTap,
         customBorder: const CircleBorder(),
         child: SizedBox(
-          width: 36,
-          height: 36,
-          child: Icon(
-            icon,
-            size: 16,
-            color: CupanginColors.textPrimary,
-          ),
+          width: 34,
+          height: 34,
+          child: Icon(icon, size: 16, color: CupanginColors.textPrimary),
         ),
       ),
     );
@@ -733,7 +671,6 @@ class _SummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
           child: Text(

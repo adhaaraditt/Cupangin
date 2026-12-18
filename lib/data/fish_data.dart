@@ -13,6 +13,7 @@ class Fish {
   final double sellerRating;
   final String sellerReviews;
   final int reviewCount;
+  final int stockCount;
   final String sellerLocation;
   final String? discountLabel;
   final bool isFavorite;
@@ -30,10 +31,11 @@ class Fish {
     this.grade = 'Grade A++',
     this.description =
         'Personal collection Betta fish with perfect and symmetrical fin form. Multi color is very bright and high contrast. Fish in prime condition, active, and ready to ship throughout Indonesia with a live arrival guarantee.',
-    this.sellerName = 'Samudra Betta Farm',
+    this.sellerName = 'Samudra Betta',
     this.sellerRating = 4.9,
     this.sellerReviews = '2.1K',
     this.reviewCount = 54,
+    this.stockCount = 5,
     this.sellerLocation = 'South Jakarta',
     this.discountLabel,
     this.isFavorite = false,
@@ -56,7 +58,8 @@ final List<Fish> fishList = [
     sellerName: 'Samudra Betta',
     sellerRating: 4.9,
     sellerReviews: '2.1K',
-    reviewCount: 68,
+    reviewCount: 201,
+    stockCount: 5,
     sellerLocation: 'East Jakarta',
   ),
   const Fish(
@@ -69,12 +72,13 @@ final List<Fish> fishList = [
     size: 'M+',
     condition: 'Fit',
     grade: 'Grade A+',
-    discountLabel: 'Save Rp 45rb',
+    discountLabel: '30% OFF',
     isFavorite: true,
     sellerName: 'Bandung Betta',
     sellerRating: 4.7,
     sellerReviews: '1.4K',
-    reviewCount: 54,
+    reviewCount: 185,
+    stockCount: 10,
     sellerLocation: 'Bandung',
   ),
   const Fish(
@@ -93,7 +97,8 @@ final List<Fish> fishList = [
     sellerName: 'Surabaya Betta',
     sellerRating: 4.8,
     sellerReviews: '980',
-    reviewCount: 112,
+    reviewCount: 151,
+    stockCount: 12,
     sellerLocation: 'Surabaya',
   ),
   const Fish(
@@ -109,7 +114,8 @@ final List<Fish> fishList = [
     sellerName: 'Galaxy Betta',
     sellerRating: 4.9,
     sellerReviews: '1.8K',
-    reviewCount: 41,
+    reviewCount: 207,
+    stockCount: 4,
     sellerLocation: 'Tangerang',
   ),
   const Fish(
@@ -126,7 +132,8 @@ final List<Fish> fishList = [
     sellerName: 'Medan Betta',
     sellerRating: 4.6,
     sellerReviews: '640',
-    reviewCount: 39,
+    reviewCount: 92,
+    stockCount: 8,
     sellerLocation: 'Medan',
   ),
   const Fish(
@@ -143,7 +150,8 @@ final List<Fish> fishList = [
     sellerName: 'Jogja Koi Betta',
     sellerRating: 4.8,
     sellerReviews: '1.2K',
-    reviewCount: 77,
+    reviewCount: 134,
+    stockCount: 6,
     sellerLocation: 'Sleman, DIY',
   ),
 ];

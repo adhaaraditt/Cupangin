@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../theme/cupangin_theme.dart';
+import 'cupangin_motion.dart';
 import 'cupangin_widgets.dart';
 
 Future<T?> showCupanginPopup<T>({
   required BuildContext context,
   required String title,
   required String message,
+  BuildContext? anchorContext,
   IconData? icon,
   Color? iconColor,
   Color? iconBackground,
@@ -17,12 +19,25 @@ Future<T?> showCupanginPopup<T>({
   String? secondaryLabel,
   VoidCallback? onSecondary,
 }) {
+  Alignment originAlignment = Alignment.center;
+  if (anchorContext != null) {
+    final box = anchorContext.findRenderObject() as RenderBox?;
+    final size = MediaQuery.of(context).size;
+    if (box != null && box.hasSize && size.width > 0 && size.height > 0) {
+      final center = box.localToGlobal(box.size.center(Offset.zero));
+      originAlignment = Alignment(
+        ((center.dx / size.width) * 2 - 1).clamp(-0.9, 0.9),
+        ((center.dy / size.height) * 2 - 1).clamp(-0.9, 0.9),
+      );
+    }
+  }
+
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Dismiss pop-up',
     barrierColor: Colors.black.withValues(alpha: 0.42),
-    transitionDuration: const Duration(milliseconds: 220),
+    transitionDuration: CupanginMotion.normal,
     pageBuilder: (dialogContext, _, _) {
       return Center(
         child: Padding(
@@ -163,13 +178,14 @@ Future<T?> showCupanginPopup<T>({
       if (reduceMotion) return child;
       final curved = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutBack,
+        curve: CupanginMotion.easeOut,
         reverseCurve: Curves.easeInCubic,
       );
       return FadeTransition(
-        opacity: animation,
+        opacity: curved,
         child: ScaleTransition(
-          scale: Tween<double>(begin: 0.92, end: 1.0).animate(curved),
+          alignment: originAlignment,
+          scale: Tween<double>(begin: 0.88, end: 1.0).animate(curved),
           child: child,
         ),
       );
@@ -188,6 +204,11 @@ Future<T?> showCupanginSheetPopup<T>({
     isScrollControlled: true,
     backgroundColor: Colors.white,
     barrierColor: Colors.black.withValues(alpha: 0.38),
+    sheetAnimationStyle: const AnimationStyle(
+      duration: CupanginMotion.medium,
+      reverseDuration: CupanginMotion.fast,
+      curve: CupanginMotion.easeOut,
+    ),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
@@ -338,15 +359,15 @@ class _FloatingTopPillToastState extends State<_FloatingTopPillToast>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 220),
+      duration: CupanginMotion.normal,
     )..forward();
     _slide = Tween<Offset>(
       begin: const Offset(0, -0.45),
       end: Offset.zero,
     ).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+      CurvedAnimation(parent: _controller, curve: CupanginMotion.easeOut),
     );
-    _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
+    _fade = CurvedAnimation(parent: _controller, curve: CupanginMotion.easeOut);
   }
 
   @override

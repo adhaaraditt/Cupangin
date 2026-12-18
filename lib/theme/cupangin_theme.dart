@@ -9,10 +9,19 @@ abstract final class CupanginColors {
   static const Color aquaTealTint = Color(0xFFE6F6F6);
 
   static const Color background = Color(0xFFFFFFFF);
+  static const Color pageBg = Color(0xFFF6F8FC);
   static const Color surfaceSubtle = Color(0xFFF5F6F8);
   static const Color surfaceSoft = Color(0xFFF0F2F5);
   static const Color border = Color(0xFFE6EAF0);
-  static const Color borderSubtle = Color(0xFFF0F2F6);
+  static const Color borderSubtle = Color(0xFFEBF0F6);
+  static const Color controlBorder = Color(0xFF838E9E);
+
+  static const Color promoBlueStart = Color(0xFF225CE8);
+  static const Color promoBlueEnd = Color(0xFF1249C9);
+  static const Color promoOnBlueMuted = Color(0xFFEAF1FF);
+  static const Color promoYellow = Color(0xFFFCE844);
+  static const Color stockOrange = Color(0xFFB04E0F);
+  static const Color heartRed = Color(0xFFE53935);
 
   static const Color obsidian = Color(0xFF14161B);
   static const Color obsidianElevated = Color(0xFF232730);
@@ -149,7 +158,10 @@ abstract final class CupanginTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: CupanginColors.textPrimary,
           minimumSize: const Size(48, 52),
-          side: const BorderSide(color: CupanginColors.border, width: 1.2),
+          side: const BorderSide(
+            color: CupanginColors.controlBorder,
+            width: 1.2,
+          ),
           shape: const StadiumBorder(),
           textStyle: const TextStyle(
             fontSize: 15,
@@ -168,11 +180,11 @@ abstract final class CupanginTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(CupanginRadius.md),
-          borderSide: const BorderSide(color: CupanginColors.border),
+          borderSide: const BorderSide(color: CupanginColors.controlBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(CupanginRadius.md),
-          borderSide: const BorderSide(color: CupanginColors.border),
+          borderSide: const BorderSide(color: CupanginColors.controlBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(CupanginRadius.md),
@@ -206,4 +218,13 @@ String formatCompactRupiah(int price) {
     return 'Rp ${value}rb';
   }
   return 'Rp $price';
+}
+
+double cupanginTextScale(BuildContext context) {
+  return (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 2.2);
+}
+
+double cupanginProductCardExtent(BuildContext context) {
+  final scale = cupanginTextScale(context);
+  return 164 + (92 * scale);
 }

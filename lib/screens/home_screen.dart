@@ -1,27 +1,46 @@
-import 'dart:async';
-import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../data/cart_manager.dart';
 import '../data/favorites_manager.dart';
 import '../data/fish_data.dart';
 import '../data/user_session.dart';
 import '../theme/cupangin_theme.dart';
-import '../widgets/cupangin_headers.dart';
+import '../widgets/cupangin_motion.dart';
 import '../widgets/cupangin_popups.dart';
 import '../widgets/cupangin_widgets.dart';
 import 'detail_screen.dart';
 
+class _PromoSlide {
+  final String title;
+  final String subtitle;
+  final String ctaLabel;
+  final String imagePath;
+  final String targetCategory;
+
+  const _PromoSlide({
+    required this.title,
+    required this.subtitle,
+    required this.ctaLabel,
+    required this.imagePath,
+    required this.targetCategory,
+  });
+}
+
+class _HomeCategory {
+  final String label;
+  final String filterKey;
+  final IconData icon;
+
+  const _HomeCategory(this.label, this.filterKey, this.icon);
+}
+
 class HomeScreen extends StatefulWidget {
-  final bool showInitialSkeleton;
-  final ValueChanged<String>? onCategorySelected;
-  final VoidCallback? onOpenSaved;
+  final void Function(String category, {String query})? onOpenCatalog;
   final VoidCallback? onOpenOrders;
   final VoidCallback? onOpenProfile;
 
   const HomeScreen({
     super.key,
-    this.showInitialSkeleton = false,
-    this.onCategorySelected,
-    this.onOpenSaved,
+    this.onOpenCatalog,
     this.onOpenOrders,
     this.onOpenProfile,
   });
@@ -32,1091 +51,707 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final FavoritesManager _favoritesManager = FavoritesManager();
+  final CartManager _cartManager = CartManager();
   final UserSession _userSession = UserSession();
-  final ScrollController _scrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
+  final PageController _bannerController = PageController();
 
-  late bool _isLoadingSkeleton;
-  bool _showKeepGoingPill = true;
-  Timer? _skeletonTimer;
+  String _selectedCategory = 'All';
+  int _bannerIndex = 0;
+
+  static const List<_HomeCategory> _homeCategories = [
+    _HomeCategory('All Bettas', 'All', Icons.grid_view_rounded),
+    _HomeCategory('Plakat', 'Plakat', Icons.shield_outlined),
+    _HomeCategory('Halfmoon', 'Halfmoon', Icons.waves_rounded),
+    _HomeCategory('Crowntail', 'Crowntail', Icons.auto_awesome_outlined),
+    _HomeCategory('Koi', 'Koi', Icons.palette_outlined),
+    _HomeCategory('Dumbo Ear', 'Dumbo Ear', Icons.water_drop_outlined),
+  ];
+
+  static const List<_PromoSlide> _promoSlides = [
+    _PromoSlide(
+      title: 'Get 30% OFF on\nShow Bettas!',
+      subtitle: 'Limited time offer. Shop now!',
+      ctaLabel: 'Shop Now',
+      imagePath: 'assets/img/blue rim plakat.jpg',
+      targetCategory: 'Plakat',
+    ),
+    _PromoSlide(
+      title: 'Fresh Halfmoon\nDrops Today!',
+      subtitle: '100% Live Arrival Guarantee.',
+      ctaLabel: 'Explore Now',
+      imagePath: 'assets/img/halfmoon super red.jpg',
+      targetCategory: 'Halfmoon',
+    ),
+    _PromoSlide(
+      title: 'Contest Grade\nKoi Collection',
+      subtitle: 'Direct from Jogja breeders.',
+      ctaLabel: 'Shop Koi',
+      imagePath: 'assets/img/koi.jpg',
+      targetCategory: 'Koi',
+    ),
+  ];
 
   @override
   void initState() {
     super.initState();
-    _isLoadingSkeleton = widget.showInitialSkeleton;
-    _favoritesManager.addListener(_onStateChanged);
-    _userSession.addListener(_onStateChanged);
-    _scrollController.addListener(_onScroll);
-
-    if (_isLoadingSkeleton) {
-      _skeletonTimer = Timer(const Duration(milliseconds: 620), () {
-        if (mounted) {
-          setState(() => _isLoadingSkeleton = false);
-        }
-      });
-    }
+    _favoritesManager.addListener(_refresh);
+    _cartManager.addListener(_refresh);
+    _userSession.addListener(_refresh);
   }
 
   @override
   void dispose() {
-    _skeletonTimer?.cancel();
-    _favoritesManager.removeListener(_onStateChanged);
-    _userSession.removeListener(_onStateChanged);
-    _scrollController.removeListener(_onScroll);
-    _scrollController.dispose();
+    _favoritesManager.removeListener(_refresh);
+    _cartManager.removeListener(_refresh);
+    _userSession.removeListener(_refresh);
+    _searchController.dispose();
+    _bannerController.dispose();
     super.dispose();
   }
 
-  void _onStateChanged() {
+  void _refresh() {
     if (mounted) setState(() {});
   }
 
-  void _onScroll() {
-    final shouldShow = _scrollController.offset < 140;
-    if (shouldShow != _showKeepGoingPill && mounted) {
-      setState(() => _showKeepGoingPill = shouldShow);
-    }
-  }
-
-  void _toggleFavoriteWithPopup(Fish fish) {
-    final willBeFav = !_favoritesManager.isFavorite(fish);
-    _favoritesManager.toggleFavorite(fish);
-    showCupanginToastPopup(
-      context,
-      message: willBeFav
-          ? 'Saved ${fish.name}'
-          : 'Removed ${fish.name} from Saved',
-      icon: willBeFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-      iconColor: willBeFav
-          ? CupanginColors.brandBlue
-          : CupanginColors.textOnDarkMuted,
-    );
-  }
-
-  void _openNotificationsPopup() {
-    showCupanginSheetPopup<void>(
-      context: context,
-      title: 'Notifications',
-      subtitle: 'Live updates from your Cupangin orders & breeders',
-      builder: (sheetContext) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildNotificationTile(
-            icon: Icons.local_shipping_rounded,
-            tint: CupanginColors.brandBlueTint,
-            iconColor: CupanginColors.brandBlue,
-            title: 'Oxygenated & ready for pickup',
-            body: 'Samudra Betta packed your Blue Rim Plakat for express courier.',
-            time: '12m ago',
-          ),
-          const SizedBox(height: 10),
-          _buildNotificationTile(
-            icon: Icons.local_offer_rounded,
-            tint: CupanginColors.aquaTealTint,
-            iconColor: CupanginColors.aquaTeal,
-            title: 'Price drop on Koi Nemo',
-            body: 'Save Rp 50rb today from Jogja Koi Betta.',
-            time: '2h ago',
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(sheetContext).pop();
-              widget.onOpenOrders?.call();
-            },
-            child: const Text('Track My Orders'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNotificationTile({
-    required IconData icon,
-    required Color tint,
-    required Color iconColor,
-    required String title,
-    required String body,
-    required String time,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: CupanginColors.surfaceSubtle,
-        borderRadius: BorderRadius.circular(CupanginRadius.md),
-        border: Border.all(color: CupanginColors.borderSubtle),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: tint,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, size: 20, color: iconColor),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: CupanginColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      time,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: CupanginColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  body,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: CupanginColors.textSecondary,
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _openTrackingPopup() {
-    showCupanginPopup<void>(
-      context: context,
-      icon: Icons.local_shipping_rounded,
-      title: 'Live Package Tracking',
-      message:
-          'Sync your email to track every Cupangin betta order automatically with live oxygen express updates.',
-      primaryLabel: _userSession.trackingConnected
-          ? 'View Active Orders'
-          : 'Connect Now',
-      secondaryLabel: 'Later',
-      onPrimary: () {
-        if (!_userSession.trackingConnected) {
-          _userSession.setTrackingConnected(true);
-          showCupanginToastPopup(
-            context,
-            message: 'Email tracking connected',
-          );
-        }
-        widget.onOpenOrders?.call();
-      },
-    );
-  }
-
-  void _openBreederOptionsPopup(String storeName, String categoryTarget) {
-    showCupanginSheetPopup<void>(
-      context: context,
-      title: storeName,
-      subtitle: 'Verified Indonesian betta breeder',
-      builder: (sheetContext) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.storefront_rounded),
-            title: const Text(
-              'Browse all bettas from this farm',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              widget.onCategorySelected?.call(categoryTarget);
-            },
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.verified_rounded),
-            title: const Text(
-              'Follow breeder for drop alerts',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              showCupanginToastPopup(
-                context,
-                message: 'Following $storeName',
-                icon: Icons.verified_rounded,
-              );
-            },
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.ios_share_rounded),
-            title: const Text(
-              'Copy breeder store link',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              showCupanginToastPopup(
-                context,
-                message: 'Store link copied',
-                icon: Icons.link_rounded,
-              );
-            },
-          ),
-        ],
-      ),
-    );
+  List<Fish> get _visibleFish {
+    if (_selectedCategory == 'All') return fishList;
+    return fishList
+        .where(
+          (f) => f.category.toUpperCase() == _selectedCategory.toUpperCase(),
+        )
+        .toList();
   }
 
   void _openDetail(Fish fish) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => DetailScreen(fish: fish),
-      ),
+      cupanginPageRoute<void>(DetailScreen(fish: fish)),
     );
   }
 
-  void _scrollDownFeed() {
-    if (!_scrollController.hasClients) return;
-    _scrollController.animateTo(
-      (_scrollController.offset + 380).clamp(
-        0.0,
-        _scrollController.position.maxScrollExtent,
-      ),
-      duration: const Duration(milliseconds: 420),
-      curve: Curves.easeOutCubic,
+  void _toggleFavorite(Fish fish) {
+    final willBeFav = !_favoritesManager.isFavorite(fish);
+    _favoritesManager.toggleFavorite(fish);
+    showCupanginToastPopup(
+      context,
+      message: willBeFav
+          ? 'Added ${fish.name} to Favorites'
+          : 'Removed from Favorites',
+      icon: willBeFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+      iconColor:
+          willBeFav ? CupanginColors.heartRed : CupanginColors.textOnDarkMuted,
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: CupanginColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 280),
-          child: _isLoadingSkeleton
-              ? _buildSkeletonPlaceholder()
-              : _buildFeedContent(),
+  void _openQuickFilterMenu(BuildContext anchorContext) {
+    showCupanginAnchoredMenu(
+      anchorContext: anchorContext,
+      title: 'Filter by Morph',
+      options: _homeCategories.map((cat) {
+        return CupanginMenuOption(
+          label: cat.label,
+          icon: cat.icon,
+          selected: _selectedCategory == cat.filterKey,
+          onTap: () {
+            setState(() => _selectedCategory = cat.filterKey);
+            widget.onOpenCatalog?.call(cat.filterKey);
+          },
+        );
+      }).toList(),
+    );
+  }
+
+  void _openBagMenu(BuildContext anchorContext) {
+    final count = _cartManager.items.fold<int>(0, (s, e) => s + e.quantity);
+    showCupanginAnchoredMenu(
+      anchorContext: anchorContext,
+      title: 'Your Cart ($count)',
+      options: [
+        CupanginMenuOption(
+          label: 'Open Orders & Cart',
+          subtitle: formatRupiah(_cartManager.total),
+          icon: Icons.shopping_bag_outlined,
+          selected: true,
+          onTap: () => widget.onOpenOrders?.call(),
         ),
-      ),
-    );
-  }
-
-  Widget _buildSkeletonPlaceholder() {
-    return Padding(
-      key: const ValueKey('home_skeleton'),
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              _SkeletonBox(width: 44, height: 44, isCircle: true),
-              const SizedBox(width: 8),
-              _SkeletonBox(width: 44, height: 44, isCircle: true),
-              const SizedBox(width: 8),
-              Expanded(child: _SkeletonBox(height: 44, radius: 999)),
-              const SizedBox(width: 8),
-              Expanded(child: _SkeletonBox(height: 44, radius: 999)),
-              const SizedBox(width: 8),
-              Expanded(child: _SkeletonBox(height: 44, radius: 999)),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _SkeletonBox(height: 68, radius: 22),
-          const SizedBox(height: 16),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 100),
-              child: _SkeletonBox(height: double.infinity, radius: 28),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFeedContent() {
-    final samudraCollection = [fishList[0], fishList[3], fishList[2]];
-    final koiCollection = [fishList[5], fishList[1], fishList[4]];
-
-    return Stack(
-      key: const ValueKey('home_content'),
-      children: [
-        CustomScrollView(
-          controller: _scrollController,
-          physics: const BouncingScrollPhysics(
-            parent: AlwaysScrollableScrollPhysics(),
-          ),
-          slivers: [
-            SliverToBoxAdapter(
-              child: CupanginHomeHeader(
-                userName: _userSession.displayName,
-                userInitial: _userSession.initial,
-                onBrandTap: () {
-                  showCupanginPopup<void>(
-                    context: context,
-                    icon: Icons.verified_user_rounded,
-                    title: 'Cupangin Marketplace',
-                    message:
-                        'Every betta is sourced from verified Indonesian breeders with oxygenated express shipping and 100% Live Arrival Guarantee.',
-                    primaryLabel: 'Explore Bettas',
-                    secondaryLabel: 'Close',
-                    onPrimary: () => widget.onCategorySelected?.call('All'),
-                  );
-                },
-                onGridTap: () => widget.onCategorySelected?.call('All'),
-                onNotificationTap: _openNotificationsPopup,
-                onAvatarTap: () => widget.onOpenProfile?.call(),
-              ),
-            ),
-
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: SizedBox(
-                  height: 44,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    children: [
-                      CupanginPillChip(
-                        label: 'Deals',
-                        icon: Icons.local_offer_rounded,
-                        onTap: () => widget.onCategorySelected?.call('All'),
-                      ),
-                      const SizedBox(width: 8),
-                      CupanginPillChip(
-                        label: 'Following',
-                        icon: Icons.verified_rounded,
-                        showRedDot: true,
-                        onTap: () => widget.onCategorySelected?.call('Plakat'),
-                      ),
-                      const SizedBox(width: 8),
-                      CupanginPillChip(
-                        label: 'Saved',
-                        icon: Icons.favorite_rounded,
-                        onTap: () => widget.onOpenSaved?.call(),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _buildTrackingBannerCard(),
-              ),
-            ),
-
-            const SliverToBoxAdapter(child: SizedBox(height: 16)),
-
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _buildEditorialStoreCard(
-                  storeName: 'SAMUDRA BETTA',
-                  rating: '4.9',
-                  reviews: '2.1K',
-                  backdropImage: fishList[0].imagePath,
-                  scrimColor: const Color(0xFF1F2B3D),
-                  bottomCta: 'Shop all',
-                  items: samudraCollection,
-                  categoryTarget: 'Plakat',
-                  showOriginalStrike: true,
-                ),
-              ),
-            ),
-
-            const SliverToBoxAdapter(child: SizedBox(height: 16)),
-
-             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _buildEditorialStoreCard(
-                  storeName: 'JOGJA KOI BETTA',
-                  rating: '4.8',
-                  reviews: '1.2K',
-                  backdropImage: fishList[5].imagePath,
-                  scrimColor: const Color(0xFF3E342D),
-                  bottomCta: 'Save Rp 50rb',
-                  items: koiCollection,
-                  categoryTarget: 'Koi',
-                  spacedBrandLetters: true,
-                ),
-              ),
-            ),
-
-            const SliverToBoxAdapter(child: SizedBox(height: 16)),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _buildRecentlyViewedDarkCard(),
-              ),
-            ),
-
-            const SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  top: 24,
-                  bottom: CupanginSpacing.bottomNavClearance + 20,
-                ),
-                child: Column(
-                  children: [
-                    CupanginWordmark(
-                      fontSize: 22,
-                      color: CupanginColors.brandBlue,
-                    ),
-                    SizedBox(height: 6),
-                    Text(
-                      'Curated Indonesian Betta Marketplace',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: CupanginColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 84,
-          child: IgnorePointer(
-            ignoring: !_showKeepGoingPill,
-            child: AnimatedOpacity(
-              opacity: _showKeepGoingPill ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 220),
-              child: Center(
-                child: Material(
-                  color: CupanginColors.brandBlue,
-                  shape: const StadiumBorder(),
-                  elevation: 8,
-                  shadowColor: CupanginColors.brandBlue.withValues(alpha: 0.35),
-                  child: InkWell(
-                    onTap: _scrollDownFeed,
-                    customBorder: const StadiumBorder(),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Keep going',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.1,
-                            ),
-                          ),
-                          SizedBox(width: 6),
-                          Icon(
-                            Icons.arrow_downward_rounded,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+        CupanginMenuOption(
+          label: 'Browse All Bettas',
+          subtitle: '${fishList.length} available',
+          icon: Icons.grid_view_rounded,
+          onTap: () => widget.onOpenCatalog?.call('All'),
         ),
       ],
     );
   }
 
-  Widget _buildTrackingBannerCard() {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(24),
-      child: InkWell(
-        onTap: _openTrackingPopup,
-        borderRadius: BorderRadius.circular(24),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: CupanginColors.border, width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.045),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              const CupanginParcelGraphic(size: 42),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Connect email to see more deliveries',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                        color: CupanginColors.textPrimary,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Track more of your packages with Cupangin',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: CupanginColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: CupanginColors.textPrimary,
-                size: 22,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  @override
+  Widget build(BuildContext context) {
+    final featured = _visibleFish.isNotEmpty ? _visibleFish : fishList;
+    final textScale = cupanginTextScale(context);
+    final cardExtent = cupanginProductCardExtent(context);
+    final bannerHeight = (164 + (textScale - 1.0) * 110).clamp(164.0, 290.0);
+    final chipRowHeight = (42 + (textScale - 1.0) * 18).clamp(42.0, 64.0);
 
-   Widget _buildEditorialStoreCard({
-    required String storeName,
-    required String rating,
-    required String reviews,
-    required String backdropImage,
-    required Color scrimColor,
-    required String bottomCta,
-    required List<Fish> items,
-    required String categoryTarget,
-    bool showOriginalStrike = false,
-    bool spacedBrandLetters = false,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: scrimColor,
-        borderRadius: BorderRadius.circular(CupanginRadius.xl),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 22,
-            offset: const Offset(0, 8),
+    return Scaffold(
+      backgroundColor: CupanginColors.pageBg,
+      body: SafeArea(
+        bottom: false,
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
           ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-              child: Image.asset(
-                backdropImage,
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    scrimColor.withValues(alpha: 0.72),
-                    scrimColor.withValues(alpha: 0.86),
-                    scrimColor.withValues(alpha: 0.94),
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                child: Row(
+                  children: [
+                    Semantics(
+                      button: true,
+                      label: 'Open profile',
+                      child: GestureDetector(
+                        onTap: widget.onOpenProfile,
+                        child: Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white,
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.08),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                            image: const DecorationImage(
+                              image: AssetImage('assets/img/login.jpg'),
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: widget.onOpenProfile,
+                        behavior: HitTestBehavior.opaque,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Welcome Back',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: CupanginColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    _userSession.displayName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontFamily:
+                                          CupanginTheme.displayFontFamily,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: CupanginColors.textPrimary,
+                                      letterSpacing: -0.3,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                const Icon(
+                                  Icons.verified_rounded,
+                                  size: 16,
+                                  color: CupanginColors.brandBlue,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Builder(
+                      builder: (bagCtx) => CupanginCircleIconButton(
+                        icon: Icons.shopping_bag_outlined,
+                        semanticLabel: 'Open orders bag',
+                        showBadgeDot: _cartManager.items.isNotEmpty,
+                        onTap: () => _openBagMenu(bagCtx),
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 12, 16),
+
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        storeName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: CupanginTheme.displayFontFamily,
-                          fontSize: spacedBrandLetters ? 15 : 17,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                          letterSpacing: spacedBrandLetters ? 1.8 : -0.4,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(
+                              CupanginRadius.pill,
+                            ),
+                            border: Border.all(
+                              color: CupanginColors.controlBorder,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.03),
+                                blurRadius: 10,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: TextField(
+                          controller: _searchController,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: (value) {
+                            widget.onOpenCatalog?.call(
+                              _selectedCategory,
+                              query: value.trim(),
+                            );
+                          },
+                          decoration: InputDecoration(
+                            hintText: "What's on your list?",
+                            hintStyle: const TextStyle(
+                              color: CupanginColors.textMuted,
+                              fontSize: 14,
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              color: CupanginColors.textSecondary,
+                              size: 21,
+                            ),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            filled: false,
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 13,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          rating,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(width: 2),
-                        const Icon(
-                          Icons.star_rounded,
-                          size: 13,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          '($reviews)',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.white.withValues(alpha: 0.85),
-                          ),
-                        ),
-                      ],
                     ),
-                    IconButton(
-                      onPressed: () =>
-                          _openBreederOptionsPopup(storeName, categoryTarget),
-                      tooltip: 'More from $storeName',
-                      icon: const Icon(
-                        Icons.more_horiz_rounded,
-                        color: Colors.white,
+                    const SizedBox(width: 10),
+                    Builder(
+                      builder: (filterCtx) => CupanginCircleIconButton(
+                        icon: Icons.tune_rounded,
+                        size: 48,
+                        semanticLabel: 'Filter bettas',
+                        onTap: () => _openQuickFilterMenu(filterCtx),
                       ),
                     ),
                   ],
                 ),
               ),
+            ),
 
-              SizedBox(
-                height: 176,
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: chipRowHeight,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: _homeCategories.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (context, index) {
-                    final fish = items[index];
-                    final isFav = _favoritesManager.isFavorite(fish);
-                    final showStrike = showOriginalStrike && index == 0;
-                    final originalPrice = fish.price + 75000;
+                    final cat = _homeCategories[index];
+                    final selected = _selectedCategory == cat.filterKey;
 
-                    return GestureDetector(
-                      onTap: () => _openDetail(fish),
-                      child: Container(
-                        width: 158,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Image.asset(
-                              fish.imagePath,
-                              fit: BoxFit.cover,
-                            ),
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.black.withValues(alpha: 0.22),
-                                    Colors.transparent,
-                                    Colors.black.withValues(alpha: 0.26),
-                                  ],
-                                  stops: const [0.0, 0.45, 1.0],
-                                ),
+                    return CupanginStaggeredItem(
+                      index: index,
+                      beginOffset: const Offset(0.08, 0),
+                      child: Semantics(
+                        button: true,
+                        selected: selected,
+                        label: cat.label,
+                        child: CupanginPressable(
+                          onTap: () {
+                            setState(() => _selectedCategory = cat.filterKey);
+                            if (cat.filterKey != 'All') {
+                              widget.onOpenCatalog?.call(cat.filterKey);
+                            }
+                          },
+                          child: AnimatedContainer(
+                            duration: CupanginMotion.fast,
+                            curve: CupanginMotion.easeOut,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? CupanginColors.brandBlue
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(
+                                CupanginRadius.pill,
+                              ),
+                              border: Border.all(
+                                color: selected
+                                    ? CupanginColors.brandBlue
+                                    : CupanginColors.controlBorder,
                               ),
                             ),
-                            Positioned(
-                              top: 10,
-                              left: 10,
-                              right: 10,
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                    vertical: 5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.56),
-                                    borderRadius: BorderRadius.circular(
-                                      CupanginRadius.pill,
-                                    ),
-                                  ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          formatCompactRupiah(fish.price),
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        if (showStrike) ...[
-                                          const SizedBox(width: 5),
-                                          Text(
-                                            formatCompactRupiah(originalPrice),
-                                            style: TextStyle(
-                                              color: Colors.white.withValues(
-                                                alpha: 0.72,
-                                              ),
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.w500,
-                                              decoration:
-                                                  TextDecoration.lineThrough,
-                                              decorationColor: Colors.white
-                                                  .withValues(alpha: 0.72),
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  cat.icon,
+                                  size: 16,
+                                  color: selected
+                                      ? Colors.white
+                                      : CupanginColors.textSecondary,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  cat.label,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: selected
+                                        ? Colors.white
+                                        : CupanginColors.textPrimary,
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
-                            Positioned(
-                              bottom: 6,
-                              right: 6,
-                              child: Semantics(
-                                button: true,
-                                label: isFav
-                                    ? 'Remove ${fish.name} from saved'
-                                    : 'Save ${fish.name}',
-                                child: GestureDetector(
-                                  onTap: () => _toggleFavoriteWithPopup(fish),
-                                  behavior: HitTestBehavior.opaque,
-                                  child: SizedBox(
-                                    width: 44,
-                                    height: 44,
-                                    child: Center(
-                                      child: AnimatedContainer(
-                                        duration: const Duration(
-                                          milliseconds: 180,
-                                        ),
-                                        width: 34,
-                                        height: 34,
-                                        decoration: BoxDecoration(
-                                          color: isFav
-                                              ? CupanginColors.brandBlue
-                                              : Colors.black.withValues(
-                                                  alpha: 0.44,
-                                                ),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: Icon(
-                                          isFav
-                                              ? Icons.favorite_rounded
-                                              : Icons.favorite_border_rounded,
-                                          color: Colors.white,
-                                          size: 17,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     );
                   },
                 ),
               ),
+            ),
 
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+            const SliverToBoxAdapter(child: SizedBox(height: 16)),
+
+            SliverToBoxAdapter(
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: bannerHeight,
+                    child: PageView.builder(
+                      controller: _bannerController,
+                      itemCount: _promoSlides.length,
+                      onPageChanged: (idx) {
+                        setState(() => _bannerIndex = idx);
+                      },
+                      itemBuilder: (context, index) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _buildPromoBanner(_promoSlides[index]),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(_promoSlides.length, (index) {
+                      final active = index == _bannerIndex;
+                      return AnimatedContainer(
+                        duration: CupanginMotion.fast,
+                        curve: CupanginMotion.easeOut,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: active ? 18 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: active
+                              ? CupanginColors.brandBlue
+                              : CupanginColors.border,
+                          borderRadius: BorderRadius.circular(
+                            CupanginRadius.pill,
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ],
+              ),
+            ),
+
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(
+                    const Expanded(
                       child: Text(
-                        bottomCta,
+                        'Featured Products',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: CupanginTheme.displayFontFamily,
-                          fontSize: 22,
+                          fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          letterSpacing: -0.5,
+                          color: CupanginColors.textPrimary,
+                          letterSpacing: -0.3,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Semantics(
-                      button: true,
-                      label: 'Explore $storeName',
-                      child: Material(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          onTap: () =>
-                              widget.onCategorySelected?.call(categoryTarget),
-                          customBorder: const CircleBorder(),
-                          child: const SizedBox(
-                            width: 44,
-                            height: 44,
-                            child: Icon(
-                              Icons.arrow_forward_rounded,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          ),
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: () =>
+                          widget.onOpenCatalog?.call(_selectedCategory),
+                      style: TextButton.styleFrom(
+                        foregroundColor: CupanginColors.brandBlue,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      child: const Text(
+                        'See All',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
-        ],
+            ),
+
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: cardExtent,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: featured.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) {
+                    final fish = featured[index];
+                    return CupanginStaggeredItem(
+                      index: index,
+                      beginOffset: const Offset(0.06, 0),
+                      child: SizedBox(
+                        width: 170,
+                        child: CupanginEcomProductCard(
+                          fish: fish,
+                          isFavorite: _favoritesManager.isFavorite(fish),
+                          onTap: () => _openDetail(fish),
+                          onToggleFavorite: () => _toggleFavorite(fish),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Popular Bettas',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: CupanginTheme.displayFontFamily,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: CupanginColors.textPrimary,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${fishList.length} available',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: CupanginColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              sliver: SliverGrid(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  mainAxisExtent: cardExtent,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    final fish = fishList[index];
+                    return CupanginStaggeredItem(
+                      index: index,
+                      child: CupanginEcomProductCard(
+                        fish: fish,
+                        isFavorite: _favoritesManager.isFavorite(fish),
+                        onTap: () => _openDetail(fish),
+                        onToggleFavorite: () => _toggleFavorite(fish),
+                      ),
+                    );
+                  },
+                  childCount: fishList.length,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildRecentlyViewedDarkCard() {
+  Widget _buildPromoBanner(_PromoSlide slide) {
     return Container(
       decoration: BoxDecoration(
-        color: CupanginColors.obsidian,
-        borderRadius: BorderRadius.circular(CupanginRadius.xl),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            CupanginColors.promoBlueStart,
+            CupanginColors.promoBlueEnd,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.14),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+            color: CupanginColors.brandBlue.withValues(alpha: 0.24),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 20, 20, 16),
-            child: Text(
-              'Jump back in',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: CupanginColors.textOnDarkMuted,
-                letterSpacing: -0.1,
+          Positioned(
+            right: -28,
+            top: -28,
+            child: Container(
+              width: 130,
+              height: 130,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.12),
               ),
             ),
           ),
-          SizedBox(
-            height: 174,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: fishList.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (context, index) {
-                final fish = fishList[index];
-                final isFav = _favoritesManager.isFavorite(fish);
-                final hasPromo = fish.discountLabel != null;
-
-                return GestureDetector(
-                  onTap: () => _openDetail(fish),
-                  child: Container(
-                    width: 158,
-                    decoration: BoxDecoration(
-                      color: CupanginColors.obsidianElevated,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Image.asset(
-                          fish.imagePath,
-                          fit: BoxFit.cover,
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 6,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        slide.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: CupanginTheme.displayFontFamily,
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          letterSpacing: -0.3,
+                          height: 1.2,
                         ),
-                        DecoratedBox(
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        slide.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: CupanginColors.promoOnBlueMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      CupanginPressable(
+                        onTap: () =>
+                            widget.onOpenCatalog?.call(slide.targetCategory),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 9,
+                          ),
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.black.withValues(alpha: 0.25),
-                                Colors.transparent,
-                                Colors.black.withValues(alpha: 0.30),
-                              ],
-                              stops: const [0.0, 0.45, 1.0],
+                            color: CupanginColors.promoYellow,
+                            borderRadius: BorderRadius.circular(
+                              CupanginRadius.pill,
                             ),
                           ),
-                        ),
-                        Positioned(
-                          top: 10,
-                          left: 10,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: hasPromo
-                                  ? CupanginColors.brandBlue
-                                  : Colors.black.withValues(alpha: 0.54),
-                              borderRadius: BorderRadius.circular(
-                                CupanginRadius.pill,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.shopping_bag_outlined,
+                                size: 15,
+                                color: CupanginColors.textPrimary,
                               ),
-                            ),
-                            child: Text(
-                              hasPromo
-                                  ? fish.discountLabel!
-                                  : formatCompactRupiah(fish.price),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.1,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          bottom: 6,
-                          right: 6,
-                          child: Semantics(
-                            button: true,
-                            label: isFav
-                                ? 'Remove ${fish.name} from saved'
-                                : 'Save ${fish.name}',
-                            child: GestureDetector(
-                              onTap: () =>
-                                  _favoritesManager.toggleFavorite(fish),
-                              behavior: HitTestBehavior.opaque,
-                              child: SizedBox(
-                                width: 44,
-                                height: 44,
-                                child: Center(
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 180),
-                                    width: 34,
-                                    height: 34,
-                                    decoration: BoxDecoration(
-                                      color: isFav
-                                          ? CupanginColors.brandBlue
-                                          : Colors.black.withValues(
-                                              alpha: 0.46,
-                                            ),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      isFav
-                                          ? Icons.favorite_rounded
-                                          : Icons.favorite_border_rounded,
-                                      color: Colors.white,
-                                      size: 17,
-                                    ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  slide.ctaLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: CupanginColors.textPrimary,
                                   ),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Recently viewed',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: CupanginTheme.displayFontFamily,
-                      fontSize: 21,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      letterSpacing: -0.5,
-                    ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 12),
-                Semantics(
-                  button: true,
-                  label: 'Browse all fish',
-                  child: Material(
-                    color: CupanginColors.obsidianElevated,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      onTap: () => widget.onCategorySelected?.call('All'),
-                      customBorder: const CircleBorder(),
-                      child: const SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: Icon(
-                          Icons.arrow_forward_rounded,
-                          color: Colors.white,
-                          size: 20,
+                Expanded(
+                  flex: 4,
+                  child: AspectRatio(
+                    aspectRatio: 0.95,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.asset(
+                          slide.imagePath,
+                          fit: BoxFit.cover,
                         ),
                       ),
                     ),
@@ -1126,33 +761,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SkeletonBox extends StatelessWidget {
-  final double? width;
-  final double height;
-  final double radius;
-  final bool isCircle;
-
-  const _SkeletonBox({
-    this.width,
-    required this.height,
-    this.radius = 16,
-    this.isCircle = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: CupanginColors.surfaceSoft,
-        shape: isCircle ? BoxShape.circle : BoxShape.rectangle,
-        borderRadius: isCircle ? null : BorderRadius.circular(radius),
       ),
     );
   }

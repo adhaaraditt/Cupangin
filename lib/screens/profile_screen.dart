@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
-import '../data/cart_manager.dart';
 import '../data/favorites_manager.dart';
 import '../data/user_session.dart';
 import '../theme/cupangin_theme.dart';
-import '../widgets/cupangin_headers.dart';
+import '../widgets/cupangin_motion.dart';
 import '../widgets/cupangin_popups.dart';
 import '../widgets/cupangin_widgets.dart';
-import 'favorites_screen.dart';
 import 'onboarding_welcome_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final ValueChanged<int>? onNavigateTab;
+  final VoidCallback? onOpenCatalog;
 
-  const ProfileScreen({super.key, this.onNavigateTab});
+  const ProfileScreen({
+    super.key,
+    this.onNavigateTab,
+    this.onOpenCatalog,
+  });
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -25,21 +28,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _favoritesManager.addListener(_onFavoritesChanged);
-    _userSession.addListener(_onFavoritesChanged);
+    _favoritesManager.addListener(_refresh);
+    _userSession.addListener(_refresh);
   }
 
   @override
   void dispose() {
-    _favoritesManager.removeListener(_onFavoritesChanged);
-    _userSession.removeListener(_onFavoritesChanged);
+    _favoritesManager.removeListener(_refresh);
+    _userSession.removeListener(_refresh);
     super.dispose();
   }
 
-  void _onFavoritesChanged() {
-    if (mounted) {
-      setState(() {});
-    }
+  void _refresh() {
+    if (mounted) setState(() {});
   }
 
   void _openEditProfilePopup() {
@@ -63,10 +64,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               if (next.isNotEmpty) {
                 _userSession.setDisplayName(next);
                 Navigator.of(sheetContext).pop();
-                showCupanginToastPopup(
-                  context,
-                  message: 'Profile updated',
-                );
+                showCupanginToastPopup(context, message: 'Profile updated');
               }
             },
             child: const Text('Save Changes'),
@@ -191,6 +189,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  void _openQuickProfileMenu(BuildContext anchorContext) {
+    showCupanginAnchoredMenu(
+      anchorContext: anchorContext,
+      title: 'Quick Settings',
+      options: [
+        CupanginMenuOption(
+          label: 'Notifications & Tracking',
+          icon: Icons.notifications_none_rounded,
+          onTap: _openSettingsPopup,
+        ),
+        CupanginMenuOption(
+          label: 'Shipping Address',
+          subtitle: _userSession.shippingAddress,
+          icon: Icons.location_on_outlined,
+          onTap: _openAddressPopup,
+        ),
+        CupanginMenuOption(
+          label: 'Edit Profile',
+          icon: Icons.edit_outlined,
+          onTap: _openEditProfilePopup,
+        ),
+        CupanginMenuOption(
+          label: 'Log out',
+          icon: Icons.logout_rounded,
+          destructive: true,
+          onTap: _openLogoutConfirmation,
+        ),
+      ],
+    );
+  }
+
   void _openLogoutConfirmation() {
     showCupanginPopup<void>(
       context: context,
@@ -215,353 +244,276 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _openSaved() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => FavoritesScreen(
-          showBackButton: true,
-          onNavigateTab: (index) {
-            Navigator.pop(context);
-            widget.onNavigateTab?.call(index);
-          },
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final canPop = Navigator.canPop(context);
-
     return Scaffold(
-      backgroundColor: CupanginColors.background,
-      body: Stack(
-        children: [
-          CustomScrollView(
-            physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics(),
+      backgroundColor: CupanginColors.pageBg,
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Profile',
+                    style: Theme.of(context).textTheme.displaySmall,
+                  ),
+                ),
+                CupanginCircleIconButton(
+                  icon: Icons.edit_outlined,
+                  semanticLabel: 'Edit profile',
+                  onTap: _openEditProfilePopup,
+                ),
+                const SizedBox(width: 8),
+                Builder(
+                  builder: (settingsCtx) => CupanginCircleIconButton(
+                    icon: Icons.tune_rounded,
+                    semanticLabel: 'Settings',
+                    onTap: () => _openQuickProfileMenu(settingsCtx),
+                  ),
+                ),
+              ],
             ),
-            slivers: [
-              SliverToBoxAdapter(
-                child: CupanginSectionHeader(
-                  title: 'Profile',
-                  subtitle: 'Cupangin collector account',
-                  onBack: canPop ? () => Navigator.pop(context) : null,
-                  secondaryActionIcon: Icons.edit_outlined,
-                  secondaryActionLabel: 'Edit profile',
-                  onSecondaryAction: _openEditProfilePopup,
-                  primaryActionIcon: Icons.tune_rounded,
-                  primaryActionLabel: 'Settings',
-                  onPrimaryAction: _openSettingsPopup,
-                  bottomChild: Material(
-                    color: CupanginColors.obsidianElevated,
-                    borderRadius: BorderRadius.circular(CupanginRadius.lg),
-                    child: InkWell(
-                      onTap: _openEditProfilePopup,
-                      borderRadius: BorderRadius.circular(CupanginRadius.lg),
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
+            const SizedBox(height: 16),
+
+            Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              child: InkWell(
+                onTap: _openEditProfilePopup,
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: CupanginColors.borderSubtle),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 60,
+                        height: 60,
                         decoration: BoxDecoration(
-                          borderRadius:
-                              BorderRadius.circular(CupanginRadius.lg),
+                          shape: BoxShape.circle,
                           border: Border.all(
-                            color: CupanginColors.obsidianBorder,
+                            color: CupanginColors.brandBlue,
+                            width: 2.2,
+                          ),
+                          image: const DecorationImage(
+                            image: AssetImage('assets/img/login.jpg'),
+                            fit: BoxFit.cover,
                           ),
                         ),
-                        child: Row(
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Stack(
-                              children: [
-                                Container(
-                                  width: 58,
-                                  height: 58,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: CupanginColors.brandBlue,
-                                      width: 2.2,
-                                    ),
-                                    image: const DecorationImage(
-                                      image: AssetImage('assets/img/login.jpg'),
-                                      fit: BoxFit.cover,
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  bottom: 0,
-                                  right: 0,
-                                  child: Container(
-                                    width: 22,
-                                    height: 22,
-                                    decoration: BoxDecoration(
-                                      color: CupanginColors.brandBlue,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: CupanginColors.obsidianElevated,
-                                        width: 2,
-                                      ),
-                                    ),
-                                    child: const Icon(
-                                      Icons.edit_rounded,
-                                      color: Colors.white,
-                                      size: 11,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _userSession.displayName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 17.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white,
-                                      letterSpacing: -0.3,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    _userSession.email,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12.5,
-                                      color: CupanginColors.textOnDarkMuted,
-                                    ),
-                                  ),
-                                ],
+                            Text(
+                              _userSession.displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: CupanginTheme.displayFontFamily,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: CupanginColors.textPrimary,
                               ),
                             ),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              color: CupanginColors.textOnDarkMuted,
-                              size: 20,
+                            const SizedBox(height: 3),
+                            Text(
+                              _userSession.email,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: CupanginColors.textSecondary,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ),
-                ),
-              ),
-
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  16,
-                  18,
-                  16,
-                  CupanginSpacing.bottomNavClearance,
-                ),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildStatCard(
-                          value: '5',
-                          label: 'FISH BOUGHT',
-                          valueColor: CupanginColors.textPrimary,
-                          onTap: () => widget.onNavigateTab?.call(3),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildStatCard(
-                          value: '${_favoritesManager.favoritesCount}',
-                          label: 'SAVED BETTAS',
-                          valueColor: CupanginColors.brandBlue,
-                          onTap: _openSaved,
-                        ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: CupanginColors.textMuted,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
 
-                  Container(
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      color: CupanginColors.obsidian,
-                      borderRadius: BorderRadius.circular(CupanginRadius.xl),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.12),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: CupanginColors.obsidianElevated,
-                            borderRadius: BorderRadius.circular(
-                              CupanginRadius.pill,
-                            ),
-                          ),
-                          child: const Text(
-                            'CUPANGIN PARTNER',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: CupanginColors.textOnDarkMuted,
-                              letterSpacing: 0.8,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Sell your bettas on Cupangin',
-                          style: TextStyle(
-                            fontFamily: CupanginTheme.displayFontFamily,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            letterSpacing: -0.4,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Reach thousands of collectors across Indonesia with protected live shipping.',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            color: CupanginColors.textOnDarkMuted,
-                            height: 1.45,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        ElevatedButton(
-                          onPressed: () {
-                            showCupanginPopup<void>(
-                              context: context,
-                              icon: Icons.storefront_rounded,
-                              title: 'Cupangin Partner',
-                              message:
-                                  'Breeder onboarding opens soon! Register interest to get verified seller badges and insulated courier rates.',
-                              primaryLabel: 'Notify Me',
-                              secondaryLabel: 'Close',
-                              onPrimary: () {
-                                showCupanginToastPopup(
-                                  context,
-                                  message: 'Added to partner waitlist',
-                                  icon: Icons.verified_rounded,
-                                );
-                              },
-                            );
-                          },
-                          child: const Text('Start Selling'),
-                        ),
-                      ],
-                    ),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildStatCard(
+                    value: '5',
+                    label: 'ORDERS',
+                    valueColor: CupanginColors.textPrimary,
+                    onTap: () => widget.onNavigateTab?.call(1),
                   ),
-                  const SizedBox(height: 18),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildStatCard(
+                    value: '${_favoritesManager.favoritesCount}',
+                    label: 'FAVORITES',
+                    valueColor: CupanginColors.brandBlue,
+                    onTap: () => widget.onNavigateTab?.call(2),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
 
-                  Container(
-                    decoration: BoxDecoration(
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    CupanginColors.promoBlueStart,
+                    CupanginColors.promoBlueEnd,
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Sell your bettas on Cupangin',
+                    style: TextStyle(
+                      fontFamily: CupanginTheme.displayFontFamily,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(CupanginRadius.lg),
-                      border: Border.all(color: CupanginColors.border),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 14,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        _buildMenuItem(
-                          icon: Icons.inventory_2_outlined,
-                          title: 'My Orders',
-                          onTap: () => widget.onNavigateTab?.call(3),
-                        ),
-                        const Divider(
-                          height: 1,
-                          indent: 66,
-                          color: CupanginColors.borderSubtle,
-                        ),
-                        _buildMenuItem(
-                          icon: Icons.favorite_outline_rounded,
-                          title: 'Saved & Collections',
-                          onTap: _openSaved,
-                        ),
-                        const Divider(
-                          height: 1,
-                          indent: 66,
-                          color: CupanginColors.borderSubtle,
-                        ),
-                        _buildMenuItem(
-                          icon: Icons.location_on_outlined,
-                          title: 'Shipping Address',
-                          onTap: _openAddressPopup,
-                        ),
-                        const Divider(
-                          height: 1,
-                          indent: 66,
-                          color: CupanginColors.borderSubtle,
-                        ),
-                        _buildMenuItem(
-                          icon: Icons.settings_outlined,
-                          title: 'Settings',
-                          onTap: _openSettingsPopup,
-                        ),
-                      ],
+                      letterSpacing: -0.3,
                     ),
                   ),
-                  const SizedBox(height: 20),
-
-                  OutlinedButton.icon(
-                    onPressed: _openLogoutConfirmation,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: CupanginColors.destructive,
-                      side: BorderSide(
-                        color: CupanginColors.destructive.withValues(
-                          alpha: 0.35,
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Reach collectors across Indonesia with protected oxygen shipping.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: CupanginColors.promoOnBlueMuted,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  CupanginPressable(
+                    onTap: () {
+                      showCupanginPopup<void>(
+                        context: context,
+                        icon: Icons.storefront_rounded,
+                        title: 'Cupangin Partner',
+                        message:
+                            'Breeder onboarding opens soon! Register interest to receive verified badges and insulated courier rates.',
+                        primaryLabel: 'Notify Me',
+                        secondaryLabel: 'Close',
+                        onPrimary: () {
+                          showCupanginToastPopup(
+                            context,
+                            message: 'Added to partner waitlist',
+                            icon: Icons.verified_rounded,
+                          );
+                        },
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: CupanginColors.promoYellow,
+                        borderRadius: BorderRadius.circular(
+                          CupanginRadius.pill,
+                        ),
+                      ),
+                      child: const Text(
+                        'Start Selling',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: CupanginColors.textPrimary,
                         ),
                       ),
                     ),
-                    icon: const Icon(Icons.logout_rounded, size: 19),
-                    label: const Text('Log out'),
                   ),
-                ]),
-                ),
-              ),
-            ],
-          ),
-
-          if (canPop)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: CupanginFloatingNavBar(
-                currentIndex: 0,
-                cartCount: CartManager().items.length,
-                onTap: (index) {
-                  if (widget.onNavigateTab != null) {
-                    widget.onNavigateTab!(index);
-                  } else {
-                    Navigator.pop(context);
-                  }
-                },
+                ],
               ),
             ),
-        ],
+            const SizedBox(height: 14),
+
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: CupanginColors.borderSubtle),
+              ),
+              child: Column(
+                children: [
+                  _buildMenuItem(
+                    icon: Icons.inventory_2_outlined,
+                    title: 'My Orders',
+                    onTap: () => widget.onNavigateTab?.call(1),
+                  ),
+                  const Divider(
+                    height: 1,
+                    indent: 62,
+                    color: CupanginColors.borderSubtle,
+                  ),
+                  _buildMenuItem(
+                    icon: Icons.favorite_border_rounded,
+                    title: 'My Favorites',
+                    onTap: () => widget.onNavigateTab?.call(2),
+                  ),
+                  const Divider(
+                    height: 1,
+                    indent: 62,
+                    color: CupanginColors.borderSubtle,
+                  ),
+                  _buildMenuItem(
+                    icon: Icons.location_on_outlined,
+                    title: 'Shipping Address',
+                    onTap: _openAddressPopup,
+                  ),
+                  const Divider(
+                    height: 1,
+                    indent: 62,
+                    color: CupanginColors.borderSubtle,
+                  ),
+                  _buildMenuItem(
+                    icon: Icons.settings_outlined,
+                    title: 'Settings',
+                    onTap: _openSettingsPopup,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+
+            OutlinedButton.icon(
+              onPressed: _openLogoutConfirmation,
+              style: OutlinedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: CupanginColors.destructive,
+                side: BorderSide(
+                  color: CupanginColors.destructive.withValues(alpha: 0.3),
+                ),
+              ),
+              icon: const Icon(Icons.logout_rounded, size: 19),
+              label: const Text('Log out'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -572,48 +524,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required Color valueColor,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(CupanginRadius.lg),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(CupanginRadius.lg),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(CupanginRadius.lg),
-            border: Border.all(color: CupanginColors.border),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
+    return CupanginPressable(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: CupanginColors.borderSubtle),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: valueColor,
               ),
-            ],
-          ),
-          child: Column(
-            children: [
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  color: valueColor,
-                  letterSpacing: -0.5,
-                ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: CupanginColors.textMuted,
+                letterSpacing: 0.8,
               ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: CupanginColors.textMuted,
-                  letterSpacing: 0.8,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -631,24 +571,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Row(
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
-                color: CupanginColors.surfaceSubtle,
+                color: CupanginColors.brandBlueTint,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                icon,
-                color: CupanginColors.textPrimary,
-                size: 20,
-              ),
+              child: Icon(icon, color: CupanginColors.brandBlue, size: 19),
             ),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 15,
+                  fontSize: 14.5,
                   fontWeight: FontWeight.w600,
                   color: CupanginColors.textPrimary,
                 ),
